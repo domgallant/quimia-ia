@@ -1,0 +1,46 @@
+:root {
+  /* Brand Químia IA — dark science theme */
+  --color-primary:    #9B6B9E;
+  --color-secondary:  #5C4166;
+  --color-accent:     #60a5fa;
+
+  /* Dark backgrounds */
+  --color-bg:         #0f0f1a;
+  --color-sidebar:    #1a1a2e;
+  --color-card:       #1e1e35;
+  --color-code-bg:    #0d1117;
+
+  /* Text */
+  --color-text:       #e8e8f0;
+  --color-text-muted: #9090b0;
+
+  /* Semantic */
+  --color-success:    #4ade80;
+  --color-error:      #f87171;
+  --color-warning:    #fbbf24;
+  --color-info:       #60a5fa;
+
+  /* Section borders */
+  --color-conceito:      #60a5fa;
+  --color-abordagem:     #fbbf24;
+  --color-codigo:        #4ade80;
+  --color-interpretacao: #9B6B9E;
+
+  /* Typography */
+  --font-display:     'Sora', sans-serif;
+  --font-body:        'Inter', sans-serif;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+}
