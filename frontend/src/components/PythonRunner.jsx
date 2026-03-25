@@ -92,7 +92,8 @@ export default function PythonRunner({ code }) {
       });
 
       // Wrapper le code avec la capture matplotlib
-      const wrappedCode = MATPLOTLIB_WRAPPER.replace('__USER_CODE__', code);
+      const indentedCode = code.split('\n').map(line => '    ' + line).join('\n');
+      const wrappedCode = MATPLOTLIB_WRAPPER.replace('    __USER_CODE__', indentedCode);
 
       const runPromise = pyodide.runPythonAsync(wrappedCode);
       const result = await Promise.race([runPromise, timeoutPromise]);
