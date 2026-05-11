@@ -35,14 +35,10 @@ export default function MessageCard({ type, content }) {
 
   const Icon = config.icon;
 
-  // Extraire le code si c'est une section code
   let codeContent = content;
   if (config.isCode) {
-    codeContent = content
-      .replace(/^```python\n?/i, '')
-      .replace(/^```\n?/, '')
-      .replace(/\n?```$/, '')
-      .trim();
+    const fenceMatch = content.match(/^\s*```(?:python|py)?\r?\n([\s\S]*?)\r?\n?```\s*$/i);
+    codeContent = fenceMatch ? fenceMatch[1] : content.trim();
   }
 
   return (
