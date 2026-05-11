@@ -1,12 +1,10 @@
+import './bootstrap.js'; // doit rester en TÊTE — charge .env avant les autres imports
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { solveRouter } from './routes/solve.js';
 import { generateRouter } from './routes/generate.js';
 import { verifyRouter } from './routes/verify.js';
 import { errorHandler } from './middleware/errorHandler.js';
-
-dotenv.config({ override: true });
 
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('❌ ANTHROPIC_API_KEY manquante. Créez un fichier .env basé sur .env.example');
