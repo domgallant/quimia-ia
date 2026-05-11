@@ -28,7 +28,9 @@ identifique automaticamente o domínio do problema.
 REGRAS PARA CÓDIGO PYTHON:
 - Importar sempre: numpy as np, scipy quando necessário
 - Usar matplotlib.pyplot as plt para gráficos (sempre incluir plt.show())
-- Comentar cada etapa em português
+- Comentar cada etapa em português usando APENAS comentários # de uma linha
+- NÃO usar docstrings multilinhas (""" """ ou ''' ''') — usar somente comentários # de uma linha
+- NÃO usar strings multilinhas (""" """ ou ''' ''') no código, exceto se absolutamente necessário
 - Definir todas as variáveis com nomes descritivos em português ou siglas padronizadas
 - Incluir print() com unidades nos resultados finais
 - O código deve ser 100% executável sem modificações no Pyodide
