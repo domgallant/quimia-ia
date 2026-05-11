@@ -7,12 +7,19 @@ const ALL_MARKERS = [
   'ANALISE', 'ERROS', 'CORRECAO', 'MELHORIAS',
 ];
 
+// Matche le marqueur en début de ligne, en tolérant un préfixe markdown
+// optionnel (ex: "## [ENUNCIADO]" ou "### [CODIGO]") fréquemment ajouté par
+// le modèle. Retourne pour chaque occurrence à la fois la position du `[`
+// (pour extraire le contenu) et la position du début du match (pour borner
+// le contenu de la section précédente, sans inclure le préfixe markdown).
 function findMarkerOccurrences(text, marker) {
-  const re = new RegExp(`(^|\\n)\\[${marker}\\]`, 'g');
+  const re = new RegExp(`(?:^|\\n)[ \\t]*#{0,6}[ \\t]*(\\[${marker}\\])`, 'g');
   const matches = [];
   let m;
   while ((m = re.exec(text)) !== null) {
-    matches.push(m.index + (m[1] ? 1 : 0));
+    const matchStart = m.index === 0 ? 0 : m.index + 1; // skip leading \n
+    const bracketPos = m.index + m[0].length - m[1].length;
+    matches.push({ matchStart, bracketPos });
   }
   return matches;
 }
@@ -27,7 +34,7 @@ export function parseResponse(text) {
       console.warn(`[parseResponse] Marqueur [${marker}] trouvé ${positions.length} fois — utilisation de la 1ère occurrence`);
     }
     if (positions.length > 0) {
-      found.push({ marker, idx: positions[0] });
+      found.push({ marker, ...positions[0] });
     }
   }
 
@@ -35,21 +42,21 @@ export function parseResponse(text) {
     return [{ type: 'TEXT', content: text }];
   }
 
-  found.sort((a, b) => a.idx - b.idx);
+  found.sort((a, b) => a.bracketPos - b.bracketPos);
 
   const sections = [];
 
-  if (found[0].idx > 0) {
-    const preamble = text.slice(0, found[0].idx).trim();
+  if (found[0].matchStart > 0) {
+    const preamble = text.slice(0, found[0].matchStart).trim();
     if (preamble) {
       sections.push({ type: 'TEXT', content: preamble });
     }
   }
 
   for (let i = 0; i < found.length; i++) {
-    const { marker, idx } = found[i];
-    const contentStart = idx + marker.length + 2; // +2 pour [ ]
-    const contentEnd = i + 1 < found.length ? found[i + 1].idx : text.length;
+    const { marker, bracketPos } = found[i];
+    const contentStart = bracketPos + marker.length + 2; // +2 pour [ ]
+    const contentEnd = i + 1 < found.length ? found[i + 1].matchStart : text.length;
     const content = text.slice(contentStart, contentEnd).trim();
     if (content) {
       sections.push({ type: marker, content });
