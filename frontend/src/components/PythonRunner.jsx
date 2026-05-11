@@ -37,23 +37,22 @@ async function loadPyodideOnce() {
   return pyodideLoadPromise;
 }
 
-const MATPLOTLIB_WRAPPER = `
+function buildWrappedCode(userCode) {
+  const userCodeLiteral = JSON.stringify(userCode);
+  return `
 import sys, io, base64
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-# Rediriger stdout
+_user_code = ${userCodeLiteral}
 _stdout_capture = io.StringIO()
 _old_stdout = sys.stdout
 sys.stdout = _stdout_capture
 
 try:
-    # --- Código do estudante ---
-    __USER_CODE__
-    # --- Fim do código ---
+    exec(compile(_user_code, '<estudante>', 'exec'), {'__name__': '__main__'})
 
-    # Capturar gráfico se houver
     if plt.get_fignums():
         _buf = io.BytesIO()
         plt.savefig(_buf, format='png', bbox_inches='tight', dpi=100, facecolor='#0d1117')
@@ -66,39 +65,45 @@ finally:
 
 _stdout_capture.getvalue()
 `;
+}
 
 export default function PythonRunner({ code }) {
   const [status, setStatus] = useState('idle'); // idle | loading-pyodide | running | success | error
   const [output, setOutput] = useState(null);
   const [images, setImages] = useState([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [showSlowWarning, setShowSlowWarning] = useState(false);
   const timeoutRef = useRef(null);
+  const slowWarningRef = useRef(null);
 
   const runCode = async () => {
     setStatus('loading-pyodide');
     setOutput(null);
     setImages([]);
     setErrorMsg('');
+    setShowSlowWarning(false);
 
     try {
       const pyodide = await loadPyodideOnce();
       setStatus('running');
 
-      // Timeout de 30 secondes
+      slowWarningRef.current = setTimeout(() => setShowSlowWarning(true), 15000);
+
       const timeoutPromise = new Promise((_, reject) => {
         timeoutRef.current = setTimeout(() => {
           reject(new Error('TIMEOUT'));
-        }, 30000);
+        }, 60000);
       });
 
-      // Wrapper le code avec la capture matplotlib
-      const indentedCode = code.split('\n').map(line => '    ' + line).join('\n');
-      const wrappedCode = MATPLOTLIB_WRAPPER.replace('    __USER_CODE__', indentedCode);
+      const normalizedCode = code.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const wrappedCode = buildWrappedCode(normalizedCode);
 
       const runPromise = pyodide.runPythonAsync(wrappedCode);
       const result = await Promise.race([runPromise, timeoutPromise]);
 
       clearTimeout(timeoutRef.current);
+      clearTimeout(slowWarningRef.current);
+      setShowSlowWarning(false);
 
       // Parser le résultat
       const rawOutput = result || '';
@@ -120,14 +125,25 @@ export default function PythonRunner({ code }) {
 
     } catch (err) {
       clearTimeout(timeoutRef.current);
+      clearTimeout(slowWarningRef.current);
+      setShowSlowWarning(false);
 
       if (err.message === 'TIMEOUT') {
-        setErrorMsg('Tempo limite excedido (30s). O código demorou muito para executar.');
+        setErrorMsg('Tempo limite excedido (60s). O código demorou muito para executar.');
       } else {
-        // Extraire le traceback Python si disponible
         const msg = err.message || String(err);
         setErrorMsg(msg);
       }
+
+      if (import.meta.env.DEV) {
+        console.warn('[PythonRunner] Erreur exécution:', {
+          codeLength: code.length,
+          lineCount: code.split('\n').length,
+          codePreview: code.slice(0, 200),
+          error: err.message || String(err),
+        });
+      }
+
       setStatus('error');
     }
   };
@@ -156,7 +172,7 @@ export default function PythonRunner({ code }) {
         {status === 'running' && (
           <>
             <Loader2 size={14} className="animate-spin" />
-            Executando...
+            {showSlowWarning ? 'Cálculos complexos podem demorar. Aguarde...' : 'Executando...'}
           </>
         )}
         {status === 'idle' && (
