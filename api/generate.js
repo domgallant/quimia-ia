@@ -33,10 +33,18 @@ export default async function handler(req, res) {
 
     const response = await client.messages.create({
       model: 'claude-sonnet-4-20250514',
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: systemPrompt,
       messages: [{ role: 'user', content: userMessage }],
-    });
+    }, { signal: AbortSignal.timeout(55000) });
+
+    if (response.stop_reason === 'max_tokens') {
+      console.warn(`[${new Date().toISOString()}] GENERATE TRUNCATED | ${selectedCategory} | ${selectedDifficulty} | ${Date.now() - start}ms`);
+      return res.status(422).json({
+        error: 'A resposta foi truncada. Tente um problema mais simples ou divida em etapas.',
+        code: 'RESPONSE_TRUNCATED',
+      });
+    }
 
     const content = response.content[0]?.text || '';
     console.log(`[${new Date().toISOString()}] GENERATE | ${selectedCategory} | ${selectedDifficulty} | ${Date.now() - start}ms`);
@@ -46,7 +54,9 @@ export default async function handler(req, res) {
     console.error(`[${new Date().toISOString()}] GENERATE ERROR | ${Date.now() - start}ms |`, error.message);
     if (error.status === 401) return res.status(401).json({ error: 'Chave API inválida.', code: 'AUTH_ERROR' });
     if (error.status === 429) return res.status(429).json({ error: 'Muitas requisições. Tente novamente em alguns segundos.', code: 'RATE_LIMIT' });
-    if (error.status === 529 || error.code === 'ETIMEDOUT') return res.status(504).json({ error: 'O modelo demorou muito. Tente novamente.', code: 'TIMEOUT' });
+    if (error.status === 529 || error.code === 'ETIMEDOUT' || error.name === 'AbortError' || error.name === 'TimeoutError') {
+      return res.status(504).json({ error: 'O modelo demorou muito. Tente novamente.', code: 'TIMEOUT' });
+    }
     res.status(500).json({ error: 'Erro interno do servidor.', code: 'INTERNAL_ERROR' });
   }
 }
