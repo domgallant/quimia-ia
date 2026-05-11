@@ -27,8 +27,11 @@ export default function SolveMode({ category, onSolved }) {
     const userMsg = { role: 'user', content: problem, timestamp: Date.now() };
     setMessages(prev => [...prev, userMsg]);
 
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 55000);
+
     try {
-      const history = messages.map(m => ({ role: m.role, content: m.content }));
+      const history = messages.slice(-10).map(m => ({ role: m.role, content: m.content }));
 
       const res = await fetch('/api/solve', {
         method: 'POST',
@@ -38,7 +41,10 @@ export default function SolveMode({ category, onSolved }) {
           category: category?.name || 'Problema Livre',
           history,
         }),
+        signal: controller.signal,
       });
+
+      clearTimeout(abortTimer);
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -59,7 +65,12 @@ export default function SolveMode({ category, onSolved }) {
       if (sections.some(s => s.type === 'CONCEITO')) onSolved?.();
 
     } catch (err) {
-      setErrorMsg(err.message || 'Erro de conexão. Verifique se o backend está rodando.');
+      clearTimeout(abortTimer);
+      if (err.name === 'AbortError') {
+        setErrorMsg('O Claude está demorando muito (>55s). Tente novamente.');
+      } else {
+        setErrorMsg(err.message || 'Erro de conexão. Verifique se o backend está rodando.');
+      }
       setStatus('error');
     }
   };

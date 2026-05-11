@@ -25,6 +25,9 @@ export default function VerifyMode({ category }) {
     setErrorMsg('');
     setResult(null);
 
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 55000);
+
     try {
       const res = await fetch('/api/verify', {
         method: 'POST',
@@ -34,7 +37,10 @@ export default function VerifyMode({ category }) {
           context: context.trim() || undefined,
           category: category?.name || 'Problema Livre',
         }),
+        signal: controller.signal,
       });
+
+      clearTimeout(abortTimer);
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -47,7 +53,12 @@ export default function VerifyMode({ category }) {
       setStatus('idle');
 
     } catch (err) {
-      setErrorMsg(err.message || 'Erro de conexão.');
+      clearTimeout(abortTimer);
+      if (err.name === 'AbortError') {
+        setErrorMsg('O Claude está demorando muito (>55s). Tente novamente.');
+      } else {
+        setErrorMsg(err.message || 'Erro de conexão.');
+      }
       setStatus('error');
     }
   };
@@ -56,11 +67,8 @@ export default function VerifyMode({ category }) {
   const correctedSection = result?.find(s => s.type === 'CORRECAO');
   let correctedCode = null;
   if (correctedSection) {
-    correctedCode = correctedSection.content
-      .replace(/^```python\n?/i, '')
-      .replace(/^```\n?/, '')
-      .replace(/\n?```$/, '')
-      .trim();
+    const fenceMatch = correctedSection.content.match(/^\s*```(?:python|py)?\r?\n([\s\S]*?)\r?\n?```\s*$/i);
+    correctedCode = fenceMatch ? fenceMatch[1] : correctedSection.content.trim();
   }
 
   const isEmpty = !result && status === 'idle' && !code.trim();

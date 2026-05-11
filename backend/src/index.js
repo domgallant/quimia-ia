@@ -19,7 +19,7 @@ const PORT = process.env.PORT || 3005;
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5177'
 }));
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '200kb' }));
 
 // Routes — 3 modes
 app.use('/api', solveRouter);

@@ -41,6 +41,9 @@ export default function GenerateMode({ category, onSolved }) {
     setResult(null);
     setShowSolution(false);
 
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 55000);
+
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
@@ -51,7 +54,10 @@ export default function GenerateMode({ category, onSolved }) {
           examStyle,
           topic: topic.trim() || undefined,
         }),
+        signal: controller.signal,
       });
+
+      clearTimeout(abortTimer);
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -65,7 +71,12 @@ export default function GenerateMode({ category, onSolved }) {
       onSolved?.();
 
     } catch (err) {
-      setErrorMsg(err.message || 'Erro de conexão.');
+      clearTimeout(abortTimer);
+      if (err.name === 'AbortError') {
+        setErrorMsg('O Claude está demorando muito (>55s). Tente novamente.');
+      } else {
+        setErrorMsg(err.message || 'Erro de conexão.');
+      }
       setStatus('error');
     }
   };
